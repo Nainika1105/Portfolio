@@ -162,6 +162,10 @@ nav {
     font-size: 1.6rem;
     cursor: pointer;
     line-height: 1;
+    /* The icon alone is a 19x26 target; padding grows the tap area to
+       about 44px and the negative margin keeps the icon where it was. */
+    padding: 9px 12px;
+    margin: -9px -12px;
 }
 
 /* The mobile panel keeps a surface of its own so the links stay readable
@@ -173,6 +177,13 @@ nav {
     width: 100%;
     background: rgba(255, 248, 238, 0.98);
     box-shadow: 0 10px 25px rgba(109, 67, 0, 0.18);
+    /* On a phone held sideways the six links are taller than the space
+       under the navbar; scroll inside the panel rather than cut the last
+       link off. */
+    max-height: calc(100vh - var(--nav-h));
+    max-height: calc(100dvh - var(--nav-h));
+    overflow-y: auto;
+    overscroll-behavior: contain;
     /* Revealed top-down with clip-path instead of max-height, so opening
        never re-lays out the panel and the reveal tracks the real height of
        the links with no headroom guess. While closed it is also hidden
@@ -618,6 +629,16 @@ nav {
        rather than spanning the full measure */
     max-width: 890px;
     margin-inline: auto;
+}
+
+/* The rectangles bleed 46px past their entries, more than the 24px page
+   gutter, so between the nav breakpoint and ~980px they ran off both
+   edges. Narrow the pair just enough to keep the bleed on screen; at
+   wider viewports the 890px cap still wins and nothing moves. */
+@media (min-width: 881px) {
+    .work-stack {
+        max-width: min(890px, calc(100% - 60px));
+    }
 }
 
 /* Each entry carries its own rectangle as a pseudo-element bled out past
