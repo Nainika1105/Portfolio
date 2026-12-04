@@ -23,6 +23,11 @@
         inset 0 1px 0 rgba(255, 255, 255, 0.85);
     --nav-h: 72px;
     --maxw: 1180px;
+
+    /* motion: one strong ease-out for everything that enters, moves or
+       answers a press, and a short press-feedback duration */
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --dur-press: 160ms;
 }
 
 * {
@@ -100,19 +105,23 @@ nav {
     font-weight: 500;
     color: var(--ink);
     text-decoration: none;
-    transition: color 0.2s linear;
+    transition: color 0.2s var(--ease-out);
     white-space: nowrap;
 }
 
+/* The underline grows from the left via scaleX rather than width, so it
+   stays on the compositor instead of re-laying out the link. */
 .links a::before {
     content: "";
     position: absolute;
     left: 0;
     bottom: -5px;
-    width: 0;
+    width: 100%;
     height: 2px;
     background-color: var(--brand);
-    transition: width 0.2s linear;
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.2s var(--ease-out);
 }
 
 .links a:hover,
@@ -122,14 +131,14 @@ nav {
 
 .links a:hover::before,
 .links a.active::before {
-    width: 100%;
+    transform: scaleX(1);
 }
 
 .contact-btn {
     border: 2px solid var(--brand);
     border-radius: 20px;
     padding: 5px 18px;
-    transition: background-color 0.2s linear;
+    transition: background-color 0.2s var(--ease-out);
 }
 
 .contact-btn:hover {
@@ -164,15 +173,20 @@ nav {
     width: 100%;
     background: rgba(255, 248, 238, 0.98);
     box-shadow: 0 10px 25px rgba(109, 67, 0, 0.18);
-    overflow: hidden;
-    max-height: 0;
-    transition: max-height 0.35s ease;
+    /* Revealed top-down with clip-path instead of max-height, so opening
+       never re-lays out the panel and the reveal tracks the real height of
+       the links with no headroom guess. While closed it is also hidden
+       from the tab order; visibility flips only after the close finishes. */
+    clip-path: inset(0 0 100% 0);
+    visibility: hidden;
+    transition: clip-path 0.2s var(--ease-out), visibility 0s linear 0.2s;
 }
 
-/* Headroom: six links measure 327px, so this is not a tight fit that
-   would silently clip if another link is added. */
+/* The negative bottom inset leaves room for the drop shadow. */
 .dropdown.open {
-    max-height: 460px;
+    clip-path: inset(0 0 -40px 0);
+    visibility: visible;
+    transition: clip-path 0.28s var(--ease-out), visibility 0s;
 }
 
 .dropdown a {
@@ -250,14 +264,18 @@ nav {
     flex-direction: column;
     gap: 10px;
     padding: 30px 28px;
-    transition: transform 0.4s ease, box-shadow 0.4s ease;
+    transition: transform 0.28s var(--ease-out), box-shadow 0.28s var(--ease-out);
 }
 
-.card:hover {
-    transform: translateY(-10px);
-    box-shadow:
-        0 24px 56px rgba(109, 67, 0, 0.26),
-        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+/* Gated to real pointers so a tap on a phone doesn't leave the card
+   stuck in its lifted state. */
+@media (hover: hover) and (pointer: fine) {
+    .card:hover {
+        transform: translateY(-10px);
+        box-shadow:
+            0 24px 56px rgba(109, 67, 0, 0.26),
+            inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
 }
 
 .card > i {
@@ -319,7 +337,7 @@ nav {
     position: absolute;
     inset: 0;
     transform-style: preserve-3d;
-    transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.3, 1);
+    transition: transform 0.5s var(--ease-out);
 }
 
 .flip-face {
@@ -370,9 +388,13 @@ nav {
     margin-top: 0;
 }
 
+/* A short hover-intent delay on the way in only: sweeping the cursor
+   across the grid no longer flips every card it passes, while leaving a
+   card flips it back at once. */
 @media (hover: hover) {
     .flip-card:hover .flip-inner {
         transform: rotateY(180deg);
+        transition-delay: 80ms;
     }
 }
 
@@ -437,15 +459,22 @@ nav {
     color: #fff;
     text-decoration: none;
     box-shadow: 0 8px 20px rgba(109, 67, 0, 0.3);
-    transition: background-color 0.2s linear, color 0.2s linear,
-                box-shadow 0.2s linear, transform 0.2s linear;
+    transition: background-color 0.2s var(--ease-out), color 0.2s var(--ease-out),
+                box-shadow 0.2s var(--ease-out), transform var(--dur-press) var(--ease-out);
 }
 
-.card-link:hover {
-    background-color: transparent;
-    color: var(--brand);
-    box-shadow: none;
-    transform: translateY(-2px);
+@media (hover: hover) and (pointer: fine) {
+    .card-link:hover {
+        background-color: transparent;
+        color: var(--brand);
+        box-shadow: none;
+        transform: translateY(-2px);
+    }
+}
+
+/* press feedback; the placeholder buttons with no href stay inert */
+.card-link[href]:active {
+    transform: scale(0.97);
 }
 
 /* The skills cards carry only a heading and two short lines, so they sit
@@ -563,13 +592,22 @@ nav {
     color: var(--brand);
     font-size: 1.2rem;
     text-decoration: none;
-    transition: transform 0.2s linear, background-color 0.2s linear, color 0.2s linear;
+    transition: transform 0.2s var(--ease-out), background-color 0.2s var(--ease-out),
+                color 0.2s var(--ease-out);
 }
 
-.social-links a:hover {
-    transform: scale(1.12);
-    background-color: var(--brand);
-    color: #fff;
+@media (hover: hover) and (pointer: fine) {
+    .social-links a:hover {
+        transform: scale(1.12);
+        background-color: var(--brand);
+        color: #fff;
+    }
+}
+
+/* settles back from the hover scale so the click is felt */
+.social-links a:active {
+    transform: scale(1.04);
+    transition-duration: var(--dur-press);
 }
 
 /* ============ experience: two overlapping rectangles ============ */
@@ -763,11 +801,15 @@ nav {
     border: none;
     border-radius: 8px;
     cursor: pointer;
-    transition: background-color 0.3s ease;
+    transition: background-color 0.2s var(--ease-out), transform var(--dur-press) var(--ease-out);
 }
 
 .contact-form button:hover {
     background-color: #8a5600;
+}
+
+.contact-form button:active {
+    transform: scale(0.98);
 }
 
 .form-note {
@@ -906,5 +948,20 @@ footer {
     *::after {
         animation-duration: 0.001s !important;
         transition-duration: 0.001s !important;
+    }
+
+    /* An infinite animation squeezed to 1ms strobes rather than stops, so
+       the caret simply stays lit. */
+    .caret {
+        animation: none;
+    }
+
+    /* Reveals keep a gentle fade but drop the movement and the stagger,
+       so nothing slides in and nothing waits to appear. */
+    [data-aos] {
+        transform: none !important;
+        transition-property: opacity !important;
+        transition-duration: 0.2s !important;
+        transition-delay: 0s !important;
     }
 }
