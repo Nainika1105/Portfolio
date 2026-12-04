@@ -1,6 +1,55 @@
-// AOS reveal animations.
+/* ---------------- AOS reveal animations ---------------- */
+const revealed = Array.from(document.querySelectorAll('[data-aos]'));
+
+// The card grids stagger 100ms per card, but AOS reveals each card as it
+// scrolls in, so a delay counted across the whole grid made the second
+// row wait up to 700ms. Restart the count on every visual row instead.
+// Re-run on load and resize, since the column count is responsive; cards
+// already revealed are left alone.
+function staggerByRow() {
+    document.querySelectorAll('.card-grid').forEach((grid) => {
+        let rowTop = null;
+        let column = 0;
+        Array.from(grid.children).forEach((card) => {
+            if (card.offsetTop !== rowTop) {
+                rowTop = card.offsetTop;
+                column = 0;
+            }
+            if (card.hasAttribute('data-aos') && !card.classList.contains('aos-animate')) {
+                if (column) {
+                    card.setAttribute('data-aos-delay', String(column * 100));
+                } else {
+                    card.removeAttribute('data-aos-delay');
+                }
+            }
+            column += 1;
+        });
+    });
+}
+staggerByRow();
+window.addEventListener('load', staggerByRow);
+let staggerTimer;
+window.addEventListener('resize', () => {
+    clearTimeout(staggerTimer);
+    staggerTimer = setTimeout(staggerByRow, 150);
+});
+
+// AOS's duration, delay and easing stay on an element after it has
+// revealed, so a card's hover lift inherited them (a 700ms lift that
+// could wait half a second to start). Reveals run once, so when one
+// finishes strip the AOS hooks and the element's own transitions apply.
+revealed.forEach((el) => {
+    el.addEventListener('transitionend', function release(e) {
+        if (e.target !== el || !el.classList.contains('aos-animate')) return;
+        el.removeEventListener('transitionend', release);
+        ['data-aos', 'data-aos-delay', 'data-aos-duration', 'data-aos-easing']
+            .forEach((attr) => el.removeAttribute(attr));
+        el.classList.remove('aos-init', 'aos-animate');
+    });
+});
+
 if (window.AOS) {
-    AOS.init({ offset: 60, once: true, duration: 700 });
+    AOS.init({ offset: 60, once: true, duration: 700, easing: 'ease-out-quart' });
 }
 
 /* ---------------- mobile dropdown ---------------- */
